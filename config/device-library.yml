@@ -1,0 +1,127 @@
+# project/config/device-library.yml
+
+build_profiles:
+  patched:
+    PAHO_VERSION: "2.1.0"
+    FLASK_VERSION: "3.0.3"
+  vulnerable:
+    PAHO_VERSION: "2.0.0" # > 2.0.0 else no paho.mqtt.enums
+
+device_types:
+  motion_sensor:
+    base_class: GenericSensor
+    capabilities: [mqtt, http_api]
+    schema:
+      readings:
+        motion:
+          type: bool
+          simulate: random_bool
+          probability: 0.3
+    protocol:
+      mqtt_topic_prefix: home/motion
+      publish_interval: 15
+
+  smart_bulb:
+    base_class: GenericActuator
+    capabilities: [coap]
+    schema:
+      commands:
+        state:
+          type: string
+          accept: enum
+          values: [on, off]
+          default: off
+        brightness:
+          type: int
+          accept: range
+          range: [0, 100]
+          default: 50
+          step: 1
+    protocol:
+      mqtt_topic_prefix: home/bulb
+
+  door_lock:
+    base_class: GenericActuator
+    capabilities: [mqtt, http_api, ota]
+    schema:
+      commands:
+        locked:
+          type: bool
+          accept: toggle
+          default: true
+    protocol:
+      mqtt_topic_prefix: home/lock
+
+  thermostat:
+    base_class: GenericSensorActuator
+    capabilities: [mqtt, http_api, telemetry]
+    schema:
+      readings:
+        temperature:
+          type: float
+          simulate: range_walk
+          range: [18.0, 26.0]
+      commands:
+        setpoint:
+          type: float
+          accept: range
+          range: [10.0, 30.0]
+          default: 20.0
+    protocol:
+      mqtt_topic_prefix: home/thermostat
+      publish_interval: 30
+
+  security_camera:
+    base_class: GenericSensor
+    capabilities: [http_api, telemetry, ota]
+    schema:
+      readings:
+        motion:
+          type: bool
+          simulate: random_bool
+          probability: 0.05
+        status:
+          type: string
+          simulate: cycle
+          values: [idle, recording]
+          interval_ticks: 5
+    protocol:
+      mqtt_topic_prefix: home/camera
+      publish_interval: 10
+  
+  test_sensor:
+    base_class: GenericSensor
+    capabilities: [coap]
+    schema:
+      readings:
+        motion:
+          type: bool
+          simulate: random_bool
+          probability: 0.7
+        battery:
+          type: int
+          simulate: decrement
+          start: 100
+          min: 0
+          step: 1
+    protocol:
+      mqtt_topic_prefix: home/test_motion
+      publish_interval: 15
+  
+  test_bulb:
+    base_class: GenericActuator
+    capabilities: [coap]
+    schema:
+      commands:
+        state:
+          type: string
+          accept: enum
+          values: [on, off]
+          default: off
+        brightness:
+          type: int
+          accept: range
+          range: [0, 100]
+          default: 50
+    protocol:
+      mqtt_topic_prefix: home/test_bulb

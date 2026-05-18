@@ -1,0 +1,42 @@
+# devices/base/dockerfile
+FROM python:3.11.15-slim-bookworm
+
+# flush output
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+ARG PAHO_VERSION=2.1.0
+ARG FLASK_VERSION=3.0.0
+
+# busybox telnet, iproute2 set default gateway to router
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    busybox-static \
+    iproute2 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir \
+    pyyaml==6.0 \
+    paho-mqtt==${PAHO_VERSION} \
+    flask==${FLASK_VERSION} \
+    aiocoap==0.4.8 \
+    jinja2==3.1.6 \
+    requests==2.33.1 \
+    cryptography==48.0.0
+
+COPY /devices /app/devices
+# for server side validation
+COPY certs/ca.crt /app/certs/ca.crt
+# for client side validation
+COPY certs/client.crt /app/certs/client.crt
+COPY certs/client.key /app/certs/client.key
+# http server, etc.
+COPY certs/server.crt /app/certs/server.crt
+COPY certs/server.key /app/certs/server.key
+# cloud public key
+COPY certs/cloud_ed25519_pub.pem /app/certs/cloud_ed25519_pub.pem
+
+# for looking up module paths like devices.base.basic
+ENV PYTHONPATH=/app
+
+CMD ["python", "-m", "devices.entrypoint"]

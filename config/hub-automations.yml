@@ -1,0 +1,13 @@
+automations:
+- id: motion_to_light
+  trigger:
+    device_id: motion_hall
+    equals:
+      motion: true
+    protocol: mqtt
+    topic: home/motion/motion_hall
+  actions:
+  - device_id: bulb_living
+    payload:
+      state: true
+    protocol: coap

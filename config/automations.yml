@@ -1,0 +1,41 @@
+# project/config/automations.yml
+automations:
+- id: motion_to_light
+  trigger:
+    - device_id: ${motion_sensor}
+      equals:
+        motion: true
+  actions:
+    - device_id: ${main_light}
+      payload:
+        state: on
+
+- id: motion_to_lock
+  trigger:
+    - device_id: ${motion_sensor}
+      equals:
+        motion: true
+  actions:
+    - device_id: ${main_door}
+      payload:
+        locked: true
+
+- id: motion_to_unlock
+  trigger:
+    - device_id: ${motion_sensor}
+      equals:
+        motion: true
+  actions:
+    - device_id: ${second_door}
+      payload:
+        locked: false
+
+- id: motion_to_light2
+  trigger:
+    - device_id: ${second_sensor}
+      equals:
+        motion: true
+  actions:
+    - device_id: ${second_light}
+      payload:
+        state: on

@@ -1,0 +1,26 @@
+# project/config/infrastructure.yml
+
+mqtt-broker:
+  build_context: infrastructure/mqtt-broker
+  networks: [iot]
+  build_profiles:
+    patched:
+      MOSQUITTO_VERSION: "2.0.18"
+    vulnerable:
+      MOSQUITTO_VERSION: "2.0.3" # > 2.0.2
+
+hub:
+  build_context: infrastructure/hub
+  networks: [iot]
+
+router:
+  build_context: infrastructure/router
+  networks: [iot, internet]
+
+cloud:
+  build_context: infrastructure/cloud
+  networks: [internet]
+
+attacker:
+  build_context: infrastructure/attacker
+  networks: [internet]

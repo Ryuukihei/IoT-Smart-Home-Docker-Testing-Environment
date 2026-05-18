@@ -1,0 +1,139 @@
+services:
+  mqtt-broker:
+    build:
+      context: .
+      dockerfile: infrastructure/mqtt-broker/Dockerfile
+    container_name: mqtt-broker
+    hostname: mqtt-broker
+    networks:
+    - iot
+    restart: unless-stopped
+    depends_on:
+    - router
+    environment:
+      MQTT_AUTH: 'true'
+      MQTT_ACL: 'false'
+      MQTT_USERNAME: mqtt-devices
+      MQTT_PASSWORD: admin
+      HUB_USERNAME: hub
+      HUB_PASSWORD: admin
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin
+  hub:
+    build:
+      context: .
+      dockerfile: infrastructure/hub/Dockerfile
+    container_name: hub
+    hostname: hub
+    networks:
+    - iot
+    restart: unless-stopped
+    volumes:
+    - ./config/hub-automations.yml:/etc/hub/automations.yml:ro
+    depends_on:
+    - router
+    environment:
+      MQTT_TLS: 'false'
+      MQTT_USERNAME: hub
+      MQTT_PASSWORD: admin
+  router:
+    build:
+      context: .
+      dockerfile: infrastructure/router/Dockerfile
+    container_name: router
+    hostname: router
+    networks:
+      iot:
+        ipv4_address: 192.168.10.5
+      internet:
+        ipv4_address: 172.20.0.2
+    restart: unless-stopped
+    cap_add:
+    - NET_ADMIN
+    - NET_RAW
+    privileged: true
+    environment:
+      RESTRICT_IOT_TO_CLOUD: 'false'
+  cloud:
+    build:
+      context: .
+      dockerfile: infrastructure/cloud/Dockerfile
+    container_name: cloud
+    hostname: cloud
+    networks:
+      internet:
+        ipv4_address: 172.20.0.3
+    restart: unless-stopped
+    environment:
+      CLOUD_TLS: 'false'
+      CLOUD_AUTH: 'false'
+  attacker:
+    build:
+      context: .
+      dockerfile: infrastructure/attacker/Dockerfile
+    container_name: attacker
+    hostname: attacker
+    networks:
+    - iot
+    restart: unless-stopped
+    cap_add:
+    - NET_ADMIN
+    - NET_RAW
+  bulb_living:
+    build:
+      context: .
+      dockerfile: devices/base/Dockerfile
+    container_name: bulb_living
+    hostname: bulb_living
+    networks:
+    - iot
+    restart: unless-stopped
+    depends_on:
+    - router
+    cap_add:
+    - NET_ADMIN
+    environment:
+      DEVICE_ID: bulb_living
+      BASE_CLASS: GenericActuator
+      CAPABILITIES: coap,http_api
+      SCHEMA_JSON: '{"commands": {"state": {"type": "string", "accept": "enum", "values":
+        [true, false], "default": false}, "brightness": {"type": "int", "accept":
+        "range", "range": [0, 100], "default": 50, "step": 1}}}'
+      PROTOCOL_JSON: '{"mqtt_topic_prefix": "home/bulb"}'
+      MQTT_TLS: 'false'
+      API_TOKEN: rsQmKwz+hWpMVeiIxyqZFDU40v+3g0j6NM1ycZi+J8Y=
+  motion_hall:
+    build:
+      context: .
+      dockerfile: devices/base/Dockerfile
+    container_name: motion_hall
+    hostname: motion_hall
+    networks:
+    - iot
+    restart: unless-stopped
+    depends_on:
+    - router
+    cap_add:
+    - NET_ADMIN
+    environment:
+      DEVICE_ID: motion_hall
+      BASE_CLASS: GenericSensor
+      CAPABILITIES: mqtt,telnet
+      SCHEMA_JSON: '{"readings": {"motion": {"type": "bool", "simulate": "random_bool",
+        "probability": 0.7}, "battery": {"type": "int", "simulate": "decrement", "start":
+        100, "min": 0, "step": 1}}}'
+      PROTOCOL_JSON: '{"mqtt_topic_prefix": "home/motion", "publish_interval": 15}'
+      MQTT_TLS: 'false'
+      MQTT_USERNAME: mqtt-devices
+      MQTT_PASSWORD: admin
+networks:
+  iot:
+    driver: bridge
+    ipam:
+      config:
+      - subnet: 192.168.10.0/24
+  internet:
+    driver: bridge
+    ipam:
+      config:
+      - subnet: 172.20.0.0/24

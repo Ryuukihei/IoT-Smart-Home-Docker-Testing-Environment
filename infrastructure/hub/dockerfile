@@ -1,0 +1,17 @@
+FROM python:3.11.15-slim-bookworm
+
+ENV PYTHONUNBUFFERED=1
+
+RUN pip install --no-cache-dir \
+    paho-mqtt==2.1.0 \
+    aiocoap==0.4.8 \
+    pyyaml==6.0
+
+WORKDIR /app
+
+COPY infrastructure/hub/entrypoint.py /app/entrypoint.py
+COPY certs/ca.crt /app/certs/ca.crt
+COPY certs/client.crt /app/certs/client.crt
+COPY certs/client.key /app/certs/client.key
+
+CMD ["python", "/app/entrypoint.py"]

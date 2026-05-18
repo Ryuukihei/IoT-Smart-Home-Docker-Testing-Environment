@@ -1,0 +1,81 @@
+name: tester
+description: >
+  try all different combinations for the hub, 
+  coap > coap, test_hall > test_light
+  mqtt > mqtt, motion_hall > door_lock
+  mqtt > coap, motion_hall > bulb_living
+  coap > mqtt, test_hall > door_lock
+
+  bulb_living all flags to insecure
+  lock_front all ota flags insecure
+  all infrastructure insecure
+
+infrastructure_overrides:
+  mqtt-broker:
+    mqtt_auth: true
+    mqtt_acl: false
+    default_credentials: true
+  hub:
+    mqtt_tls: false
+  router:
+    restrict_iot_to_cloud: false
+  attacker:
+    position: internet
+  cloud:
+    cloud_tls: false
+    cloud_auth: false
+
+build_overrides:
+  mqtt-broker: vulnerable
+  devices: vulnerable
+
+devices:
+  - id: motion_hall
+    type: motion_sensor
+    vulnerability_flags:
+      mqtt_tls: false
+
+  - id: bulb_living
+    type: smart_bulb
+    vulnerability_flags:
+      http_auth: false
+      http_tls: false
+      coap_tls: true
+      debug_endpoint_exposed: true
+
+  - id: lock_front
+    type: door_lock
+    vulnerability_flags:
+      ota_verify_signature: false
+      ota_verify_checksum: false
+      ota_allow_downgrade: true
+
+  - id: thermo_living
+    type: thermostat
+
+  - id: cam_driveway
+    type: security_camera
+  
+  - id: test_hall
+    type: test_sensor
+
+  - id: test_light
+    type: test_bulb
+
+automations:
+  - rule: motion_to_light
+    instances:
+      - motion_sensor: motion_hall
+        main_light: bulb_living
+  - rule: motion_to_lock
+    instances:
+      - motion_sensor: motion_hall
+        main_door: lock_front
+  - rule: motion_to_light2
+    instances:
+      - second_sensor: test_hall
+        second_light: test_light
+  - rule: motion_to_unlock
+    instances:
+      - motion_sensor: test_hall
+        second_door: lock_front
